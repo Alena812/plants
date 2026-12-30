@@ -31,6 +31,16 @@ nav button{border:2px solid var(--ink);border-radius:40px;background:var(--card)
 nav button.on{background:var(--pink);color:#000;transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .hi{margin-top:14px;font-weight:800;font-size:17px}
 .zn .btn:nth-child(n){grid-column:auto}.zn{grid-template-columns:repeat(2,1fr)}@media(min-width:700px){.zn{grid-template-columns:repeat(4,1fr)}}
+nav{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:700px){nav{grid-template-columns:repeat(4,1fr)}}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-top:10px;text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;text-align:center}.cal button{background:var(--card);text-align:center;min-height:52px;border:2px solid transparent}
+.cal .w{background:var(--pink);color:#000}.cal .pl{border:2px dashed var(--pink)}.cal .sl{border:2px solid var(--ink)}
+.row{display:flex;gap:10px;margin-top:8px;align-items:center}.row img{width:48px;height:60px;object-fit:cover}
+.party{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;overflow:auto}
+.party svg{animation:hop 1s ease-in-out infinite}.party .lv{transform-origin:100px 115px;animation:sway 1.4s ease-in-out infinite alternate}
+.party i{position:absolute;top:-40px;font-size:28px;font-style:normal;animation:fall 3.5s linear infinite}
+@keyframes hop{50%{transform:translateY(-14px)}}@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.party *{animation:none!important}.party i{display:none}}
 </style>
 <div class="w"><h1>Полив</h1><main><div class="band" id="band"></div><nav id="nav"></nav><div id="v"></div></main></div>
 <script>
@@ -39,14 +49,41 @@ const $=i=>document.getElementById(i),save=()=>{try{localStorage.setItem('pl',JS
 $('band').innerHTML=['w5','s2','r5'].map(i=>`<img alt="" src="${I[i]}">`).join('');
 const steps=k=>'<ol>'+M[k][1].split('|').map(x=>`<li>${x}</li>`).join('')+'</ol>';
 const Q=[['Свет','С 10 утра до 10 вечера','<div class="bar"></div>Две умные розетки включают фитолампы сами. Нужно другое время: напишите хозяйке.'],['Свет в нише','12 часов','Если в квартире выключали свет, лампу в нише под телевизором нужно включить заново: нажмите на ней кнопку времени 12h. С этого момента она снова будет работать по 12 часов. Если есть возможность, лучше делать это утром.'],['Раствор','1 л + 1,5 мл','На литровую коричневую бутылку воды 1,5 мл удобрения T.A. NovaMax (зелёный бутылёк), пипеткой. Есть ещё запасная пятилитровка. Всё в нише под телевизором.'],['Правило пальца','2 см','Опустите палец в горшок на 2 см. Если грунт хотя бы немного влажный, не поливайте: зимой растениям нужно мало.'],['Фитиль','≠ палец','Здесь смотрим на воду в стакане и доливаем, когда заканчивается.']];
+S.log=S.log||[];let cm=new Date(),sel=null;cm.setDate(1);
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),fmt=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}),today=()=>new Date(new Date().setHours(0,0,0,0));
+const monthly=p=>p[0]=='f'||p[0]=='s4';
+const every=p=>/2 недели/.test(p[5])?14:/4/.test(p[5])?4:7;
+const last=p=>S.log.filter(e=>e.i==p[0]).pop();
+function next(p){const l=last(p);if(!l)return null;const d=new Date(l.t);d.setHours(0,0,0,0);if(monthly(p))return new Date(d.getFullYear(),d.getMonth()+2,0);d.setDate(d.getDate()+every(p));return d}
+const fresh=p=>{const n=next(p);return !!n&&today()<n};
+const allDone=()=>P.every(fresh);
+function card(p){const l=last(p),n=next(p),ok=fresh(p),td=l&&key(new Date(l.t))==key(new Date()),again=p[0]=='f'&&S.log.some(e=>e.i=='f'&&!e.skip&&key(new Date(e.t))!=key(new Date())),m=again?'B':p[3];
+return `<div class="c"><img alt="${p[2]}" src="${I[p[0]]}"><p><b>${p[2]}</b></p><p class="big">${p[4]}</p><p class="p">${monthly(p)?'раз в месяц, в конце месяца':p[5]}</p><p>${again?'Полить 5 л без фитоспорина, если грунт подсох.':p[6]}</p>${l?`<p><b>${ok?'Следующий полив: '+fmt(n):'Пора проверить и полить'}</b></p>`:''}<button class="btn m" aria-expanded="false" onclick="const x=this.parentNode.querySelector('.how');x.hidden=!x.hidden;this.setAttribute('aria-expanded',!x.hidden)">${M[m][0]}: как?</button><div class="how" hidden>${steps(m)}</div><button class="btn ${ok?'done':''}" onclick="mark('${p[0]}')">${td?(l.skip?'Грунт влажный ✓ отменить':'Полито ✓ отменить'):'Отметить полив'}</button>${td?'':`<button class="btn" onclick="mark('${p[0]}',1)">Грунт влажный</button>`}</div>`}
+function mark(i,skip){const p=P.find(x=>x[0]==i),was=allDone(),l=last(p),y=scrollY;
+if(l&&key(new Date(l.t))==key(new Date()))S.log.splice(S.log.lastIndexOf(l),1);else S.log.push({i,t:Date.now(),skip:!!skip});
+save();draw();scrollTo(0,y);
+if(!was&&allDone())party('Ура, ты большая молодец!','Все растения политы. Теперь ждём твоего следующего визита в гости к растюшкам.','Открыть календарь',3)}
+function rule(i){const n=()=>Q.filter((q,j)=>S['q'+j]).length,was=n();S['q'+i]=!S['q'+i];save();draw();
+if(was<Q.length&&n()==Q.length)party('Молодец!','Всё правильно освоено. Теперь давай поливать растения!','Поливать растения',2)}
+const PLANT=`<svg viewBox="0 0 200 220" width="200" aria-hidden="true"><g class="lv" fill="#3ea35b"><ellipse cx="55" cy="75" rx="42" ry="19" transform="rotate(35 55 75)"/><ellipse cx="145" cy="75" rx="42" ry="19" transform="rotate(-35 145 75)"/><ellipse cx="100" cy="50" rx="20" ry="45"/></g><path d="M45 110h110l-14 100H59z" fill="#ff5fae" stroke="#000" stroke-width="4"/><g fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"><path d="M70 145q8-12 16 0M114 145q8-12 16 0M80 168q20 22 40 0"/></g></svg>`;
+function party(h,t,b,to){const o=document.createElement('div');o.className='party';o.setAttribute('role','dialog');o.innerHTML=[...'🌸✨🌿💧🌼✨🌸🌿'].map((e,i)=>`<i style="left:${5+i*12}%;animation-delay:${i*.3}s">${e}</i>`).join('')+`<div>${PLANT}<p class="big">${h}</p><p>${t}</p><button class="btn m">${b}</button></div>`;o.querySelector('button').onclick=()=>{o.remove();tab=to;draw();scrollTo(0,0)};document.body.appendChild(o);o.querySelector('button').focus()}
+function calendar(){const y=cm.getFullYear(),m=cm.getMonth(),len=new Date(y,m+1,0).getDate(),off=(cm.getDay()+6)%7;
+let h=`<div class="mh"><button class="btn" aria-label="Предыдущий месяц" onclick="shift(-1)">‹</button><b>${cm.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</b><button class="btn" aria-label="Следующий месяц" onclick="shift(1)">›</button></div><div class="cal">`+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(off);
+for(let d=1;d<=len;d++){const k=key(new Date(y,m,d)),w=S.log.some(e=>!e.skip&&key(new Date(e.t))==k),pl=P.some(p=>{const n=next(p);return n&&key(n)==k});h+=`<button class="${w?'w':''} ${pl?'pl':''} ${sel==k?'sl':''}" onclick="sel='${k}';draw()">${d}${w?'<br>🌸':''}</button>`}
+h+='</div><p><small>🌸 поливали · пунктир: запланирован следующий полив</small></p>';
+if(sel){const done=S.log.filter(e=>key(new Date(e.t))==sel),plan=P.filter(p=>{const n=next(p);return n&&key(n)==sel});
+h+='<div class="c" style="margin-top:10px"><p class="big">'+fmt(new Date(sel.split('-')[0],sel.split('-')[1]-1,sel.split('-')[2]))+'</p>'+(done.map(e=>{const p=P.find(x=>x[0]==e.i);return `<p class="row"><img alt="" src="${I[e.i]}"><span><b>${p[2]}</b><br>${new Date(e.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})} · ${e.skip?'грунт влажный, не поливали':p[4]}</span></p>`}).join('')||'<p>Поливов не отмечено.</p>')+(plan.length?'<p class="p">Запланировано:</p>'+plan.map(p=>`<p>${p[2]}</p>`).join(''):'')+'</div>'}
+return h}
+function shift(n){cm.setMonth(cm.getMonth()+n);sel=null;draw()}
 function draw(){
-$('nav').innerHTML=['Перед началом','Способы полива','Растения'].map((t,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};draw()">${t}</button>`).join('');
+$('nav').innerHTML=['Перед началом','Способы полива','Растения','Календарь'].map((t,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};draw()">${t}</button>`).join('');
 let h='';
-if(tab==0){const n=Q.filter((q,i)=>S['q'+i]).length;h=`<p class="hi">Спасибо огромное за помощь и заботу о моих зелёных! Я всегда на связи, если будут вопросы ❤️</p><p style="margin-top:14px" class="p">${n==5?'Уровень пройден! Можно к растениям.':'Пройдено '+n+' из 5 правил'}</p><progress max="5" value="${n}"></progress><div class="g">`+Q.map((q,i)=>`<div class="c"><p class="p">${q[0]}</p><p class="big">${q[1]}</p><p>${q[2]}</p><button class="btn ${S['q'+i]?'done':''}" onclick="S.q${i}=!S.q${i};save();draw()">${S['q'+i]?'Понятно ✓':'Понятно'}</button></div>`).join('')+'</div>'}
+if(tab==0){const n=Q.filter((q,i)=>S['q'+i]).length;h=`<p class="hi">Спасибо огромное за помощь и заботу о моих зелёных! Я всегда на связи, если будут вопросы ❤️</p><p class="p">${n==5?'🏆 Уровень пройден! Можно к растениям.':'Пройдено '+n+' из 5 правил'}</p><progress max="5" value="${n}"></progress><div class="g">`+Q.map((q,i)=>`<div class="c"><p class="p">${q[0]}</p><p class="big">${q[1]}</p><p>${q[2]}</p><button class="btn ${S['q'+i]?'done':''}" onclick="rule(${i})">${S['q'+i]?'Понятно ✓':'Понятно'}</button></div>`).join('')+'</div>'}
 if(tab==1)h=Object.keys(M).map(k=>`<details><summary>${M[k][0]}</summary>${steps(k)}</details>`).join('');
-if(tab==2){const d=P.filter(p=>S[p[0]]).length;h=`<div class="zn">${Z.map((z,i)=>`<button class="btn ${i==zone?'m':''}" onclick="zone=${i};draw()">${z}</button>`).join('')}</div><p class="p" style="margin-top:12px">Отмечено ${d} из ${P.length}</p><progress max="${P.length}" value="${d}"></progress><div class="g">`+P.filter(p=>p[1]==zone).map(p=>`<div class="c"><img alt="${p[2]}" src="${I[p[0]]}"><p><b>${p[2]}</b></p><p class="big">${p[4]}</p><p class="p">${p[5]}</p><p>${p[6]}</p><button class="btn m" aria-expanded="false" onclick="const x=this.parentNode.querySelector('.how');x.hidden=!x.hidden;this.setAttribute('aria-expanded',!x.hidden)">${M[p[3]][0]}: как?</button><div class="how" hidden>${steps(p[3])}</div><button class="btn ${S[p[0]]?'done':''}" onclick="mark('${p[0]}')">${S[p[0]]?'Полито '+S[p[0]]+' ✓':'Отметить полив'}</button></div>`).join('')+'</div>'}
+if(tab==2){const d=P.filter(fresh).length;h=`<div class="zn">${Z.map((z,i)=>`<button class="btn ${i==zone?'m':''}" onclick="zone=${i};draw()">${z}</button>`).join('')}</div><p class="p" style="margin-top:12px">${d==P.length?'🏆 Все растения в порядке':'Отмечено '+d+' из '+P.length}</p><progress max="${P.length}" value="${d}"></progress><div class="g">`+P.filter(p=>p[1]==zone).map(card).join('')+'</div>'}
+if(tab==3)h=calendar();
 $('v').innerHTML=h}
-function mark(i){if(S[i])delete S[i];else S[i]=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'short'});const y=scrollY;save();draw();scrollTo(0,y)}
+let day=key(new Date());document.addEventListener('visibilitychange',()=>{if(key(new Date())!=day){day=key(new Date());draw()}});
 draw()
 </script>
 </html>
